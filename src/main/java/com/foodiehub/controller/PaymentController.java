@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestTemplate;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
+import javax.validation.Valid;
 import javax.validation.constraints.NotBlank;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -65,6 +66,18 @@ public class PaymentController {
                                    request.razorpaySignature.getBytes(StandardCharsets.UTF_8))) {
             throw new org.springframework.security.access.AccessDeniedException("Payment signature verification failed");
         }
+        HttpHeaders paymentHeaders = new HttpHeaders();
+        paymentHeaders.setBasicAuth(keyId, keySecret);
+        ResponseEntity<Map> paymentResponse = new RestTemplate().exchange(
+            "https://api.razorpay.com/v1/payments/" + request.razorpayPaymentId,
+            HttpMethod.GET, new HttpEntity<Void>(paymentHeaders), Map.class);
+        Map paymentDetails = paymentResponse.getBody();
+        if (paymentDetails == null ||
+            !request.razorpayOrderId.equals(String.valueOf(paymentDetails.get("order_id"))) ||
+            !"captured".equals(String.valueOf(paymentDetails.get("status"))) ||
+            new BigDecimal(String.valueOf(paymentDetails.get("amount"))).compareTo(order.getTotalAmount().movePointRight(2)) != 0) {
+            throw new IllegalArgumentException("Payment is not captured or its amount/order does not match.");
+        }
         order.setGatewayPaymentId(request.razorpayPaymentId);
         order.setPaymentStatus("PAID");
         orders.save(order);
@@ -92,10 +105,14 @@ public class PaymentController {
                 String gatewayOrderId = payment.path("order_id").asText();
                 String paymentId = payment.path("id").asText();
                 if (!gatewayOrderId.isEmpty()) {
-                    orders.findAll().stream().filter(o -> gatewayOrderId.equals(o.getGatewayOrderId())).findFirst().ifPresent(order -> {
-                        order.setPaymentStatus("PAID");
-                        order.setGatewayPaymentId(paymentId);
-                        orders.save(order);
+                    orders.findByGatewayOrderId(gatewayOrderId).ifPresent(order -> {
+                        long capturedAmount = payment.path("amount").asLong(-1L);
+                        long expectedAmount = order.getTotalAmount().movePointRight(2).longValue();
+                        if (capturedAmount == expectedAmount) {
+                            order.setPaymentStatus("PAID");
+                            order.setGatewayPaymentId(paymentId);
+                            orders.save(order);
+                        }
                     });
                 }
             }
