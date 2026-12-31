@@ -39,6 +39,7 @@ Set these environment variables on the Tomcat/Jenkins runtime. Never commit actu
 - `DB_DDL_AUTO` — use `update` for initial development; after reviewed schema migrations, use `validate`
 - `JWT_SECRET` — a cryptographically random secret of at least 32 characters
 - `JWT_EXPIRATION_MS` — optional, defaults to 86400000
+- `CORS_ALLOWED_ORIGINS` — comma-separated browser origins allowed to call the APIs (same-origin Tomcat hosting does not require cross-origin access)
 - `RAZORPAY_KEY_ID`
 - `RAZORPAY_KEY_SECRET`
 - `RAZORPAY_WEBHOOK_SECRET` — optional until Razorpay webhook is configured
