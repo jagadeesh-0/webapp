@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fff8ef"><title>FoodieHub Delivery Partner</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fff8ef;color:#24221f;font:15px Arial,sans-serif}.wrap{max-width:560px;margin:40px auto;padding:20px}.card{background:white;border:1px solid #eee2d5;border-radius:18px;padding:24px;box-shadow:0 15px 40px #38200d10}.logo{font-size:25px;font-weight:800;letter-spacing:-1px}.logo span{color:#f26b38}h1{font-size:25px;margin:18px 0 8px}p{color:#746d64;line-height:1.6;font-size:13px}label{display:block;font-weight:700;font-size:12px;margin:14px 0 6px}input{width:100%;padding:12px;border:1px solid #e8ded2;border-radius:10px;font:inherit}button{border:0;border-radius:10px;background:#f26b38;color:white;padding:12px 16px;font-weight:800;cursor:pointer}button.secondary{background:#25231f}button:disabled{opacity:.5;cursor:not-allowed}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.status{background:#f6f1eb;border-radius:12px;padding:13px;margin-top:18px;font-size:13px;line-height:1.6}.status.good{background:#eaf5ed;color:#28634c}.status.bad{background:#fff0ed;color:#b43f2b}.hidden{display:none}.note{font-size:11px;color:#8a8177;margin-top:20px}
+</style>
+</head>
+<body><main class="wrap"><section class="card">
+<a class="logo" href="./">foodie<span>hub.</span></a>
+<h1>Delivery partner portal</h1>
+<p>Sign in with an account assigned the DELIVERY role. Share your GPS position to send live updates to the customer tracking page.</p>
+<div id="loginPanel">
+<label>Email</label><input id="email" type="email" autocomplete="username" placeholder="Delivery partner email">
+<label>Password</label><input id="password" type="password" autocomplete="current-password" placeholder="Password">
+<div class="actions"><button id="loginButton" onclick="login()">Sign in</button></div>
+</div>
+<div id="trackingPanel" class="hidden">
+<p id="partnerInfo"></p>
+<label>Assigned FoodieHub order code</label><input id="orderCode" placeholder="Paste the order code">
+<div class="actions"><button id="startButton" onclick="startTracking()">Start GPS sharing</button><button class="secondary" onclick="stopTracking()">Stop sharing</button><button class="secondary" onclick="logout()">Sign out</button></div>
+</div>
+<div id="status" class="status">Waiting for sign in.</div>
+<p class="note">GPS requires browser permission and a secure HTTPS website (or localhost). The order must first be assigned to your delivery account by an administrator. Location updates are sent only while sharing is active.</p>
+</section></main>
+<script src="assets/js/foodiehub-api.js"></script>
+<script>
+var watchId=null,lastSentAt=0,deliveryProfile=null;
+function status(message,type){var box=document.getElementById('status');box.textContent=message;box.className='status '+(type||'')}
+function login(){
+ var button=document.getElementById('loginButton');button.disabled=true;
+ FoodieHubApi.login({email:document.getElementById('email').value,password:document.getElementById('password').value})
+ .then(function(profile){return FoodieHubApi.me().then(function(me){if(me.role!=='ROLE_DELIVERY'&&me.role!=='ROLE_ADMIN'){FoodieHubApi.logout();throw new Error('This account does not have delivery access. Ask an administrator to provision a DELIVERY account.')}deliveryProfile=me;document.getElementById('loginPanel').classList.add('hidden');document.getElementById('trackingPanel').classList.remove('hidden');document.getElementById('partnerInfo').textContent='Signed in: '+me.name+' ('+me.role+')';status('Signed in. Enter the assigned order code to begin.', 'good')})})
+ .catch(function(error){status(error.message||'Sign in failed.','bad')})
+ .finally(function(){button.disabled=false})
+}
+function startTracking(){
+ if(!navigator.geolocation){status('This browser does not support GPS location.','bad');return}
+ var code=document.getElementById('orderCode').value.trim();
+ if(!code){status('Enter the assigned order code first.','bad');return}
+ if(watchId!==null)navigator.geolocation.clearWatch(watchId);
+ lastSentAt=0;
+ status('Requesting GPS permission…');
+ watchId=navigator.geolocation.watchPosition(function(position){
+   var now=Date.now();if(now-lastSentAt<5000)return;lastSentAt=now;
+   var lat=position.coords.latitude,lng=position.coords.longitude;
+   status('GPS active. Sending location: '+lat.toFixed(5)+', '+lng.toFixed(5));
+   FoodieHubApi.updateDeliveryLocation(code,lat,lng)
+    .then(function(){status('Live location sent at '+new Date().toLocaleTimeString()+'.', 'good')})
+    .catch(function(error){status(error.message||'Could not send location. Check order assignment and try again.','bad')});
+ },function(error){status('GPS error: '+error.message,'bad')},{enableHighAccuracy:true,maximumAge:3000,timeout:15000});
+}
+function stopTracking(){if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null}status('GPS sharing stopped.')}
+function logout(){stopTracking();FoodieHubApi.logout();deliveryProfile=null;document.getElementById('trackingPanel').classList.add('hidden');document.getElementById('loginPanel').classList.remove('hidden');status('Signed out.')}
+</script>
+</body></html>
