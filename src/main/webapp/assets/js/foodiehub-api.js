@@ -17,7 +17,7 @@
     options.headers = headers;
     return fetch(API_BASE + path, options).then(function (response) {
       return response.text().then(function (text) {
-        var data = text ? JSON.parse(text) : {};
+        var data = {};\n        if (text) { try { data = JSON.parse(text); } catch (parseError) { data = { error: text }; } }
         if (!response.ok) throw new Error(data.error || data.message || ('Request failed: ' + response.status));
         return data;
       });
