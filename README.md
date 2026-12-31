@@ -1,4 +1,4 @@
-# FoodieHub v1.0.0
+# FoodieHub v1.5.0
 
 A responsive food discovery website with 100+ dishes across South Indian, North Indian, Chinese, Italian, Fast Food, Desserts and Beverages.
 
@@ -10,7 +10,9 @@ Open `index.html` in a browser. No build step or dependencies required.
 - 100+ menu items with pricing and ratings
 - Food photography loaded from Unsplash
 - Add-to-cart quantity counter and cart summary
+- Offers and coupon codes: SAVE10, FOODIE50 and WELCOME15
+- Minimum-order checks, discount caps and discounted cart totals
 - Responsive desktop and mobile layout
 
 ## Version
-1.0.0
+1.5.0
