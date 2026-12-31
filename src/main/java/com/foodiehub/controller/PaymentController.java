@@ -29,7 +29,7 @@ public class PaymentController {
 
     @PostMapping("/order")
     @Transactional
-    public Map<String, Object> createGatewayOrder(@RequestBody PaymentOrderRequest request, java.security.Principal principal) {
+    public Map<String, Object> createGatewayOrder(@Valid @RequestBody PaymentOrderRequest request, java.security.Principal principal) {
         requireCredentials();
         CustomerOrder order = orders.findByOrderCodeAndCustomerEmail(request.orderCode, principal.getName())
             .orElseThrow(() -> new NoSuchElementException("Order not found"));
@@ -53,7 +53,7 @@ public class PaymentController {
 
     @PostMapping("/verify")
     @Transactional
-    public Map<String, Object> verify(@RequestBody VerifyPaymentRequest request, java.security.Principal principal) {
+    public Map<String, Object> verify(@Valid @RequestBody VerifyPaymentRequest request, java.security.Principal principal) {
         requireCredentials();
         CustomerOrder order = orders.findByOrderCodeAndCustomerEmail(request.orderCode, principal.getName())
             .orElseThrow(() -> new NoSuchElementException("Order not found"));
