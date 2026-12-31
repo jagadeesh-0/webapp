@@ -29,6 +29,7 @@ public class OrderController {
     }
 
     @PostMapping
+    @org.springframework.security.access.prepost.PreAuthorize("hasRole('CUSTOMER')")
     @Transactional
     public Map<String, Object> place(@Valid @RequestBody CreateOrderRequest request, Principal principal) {
         UserAccount customer = users.findByEmailIgnoreCase(principal.getName()).get();
