@@ -86,8 +86,7 @@ public class OrderController {
     public Map<String, Object> location(@PathVariable String orderCode, @Valid @RequestBody LocationRequest request, Principal principal) {
         CustomerOrder order = orders.findByOrderCode(orderCode).orElseThrow(() -> new NoSuchElementException("Order not found"));
         if (order.getAssignedDeliveryEmail() == null ||
-            (!order.getAssignedDeliveryEmail().equalsIgnoreCase(principal.getName()) &&
-             !principal.getName().equalsIgnoreCase("admin"))) {
+            !order.getAssignedDeliveryEmail().equalsIgnoreCase(principal.getName())) {
             throw new org.springframework.security.access.AccessDeniedException("This delivery account is not assigned to the order.");
         }
         order.setDeliveryLatitude(request.latitude); order.setDeliveryLongitude(request.longitude);
@@ -132,7 +131,7 @@ public class OrderController {
     }
     public static class CreateOrderRequest {
         @NotBlank public String deliveryAddress;
-        @NotNull @javax.validation.Valid public List<OrderItemRequest> items;
+        @NotNull @javax.validation.constraints.NotEmpty @javax.validation.Valid public List<OrderItemRequest> items;
     }
     public static class OrderItemRequest {
         @NotNull public Long menuItemId;
@@ -140,8 +139,8 @@ public class OrderController {
     }
     public static class StatusRequest { public String status; }
     public static class LocationRequest {
-        @NotNull public Double latitude;
-        @NotNull public Double longitude;
+        @NotNull @javax.validation.constraints.DecimalMin("-90.0") @javax.validation.constraints.DecimalMax("90.0") public Double latitude;
+        @NotNull @javax.validation.constraints.DecimalMin("-180.0") @javax.validation.constraints.DecimalMax("180.0") public Double longitude;
     }
     public static class AssignRequest { @NotBlank public String deliveryEmail; }
 }
