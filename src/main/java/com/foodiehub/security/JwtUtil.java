@@ -6,11 +6,16 @@ import io.jsonwebtoken.SignatureAlgorithm;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import java.util.Date;
+import javax.annotation.PostConstruct;
 
 @Component
 public class JwtUtil {
     @Value("${foodiehub.jwt.secret}") private String secret;
     @Value("${foodiehub.jwt.expiration-ms:86400000}") private long expirationMs;
+
+    @PostConstruct public void validateSecret() {
+        if (secret == null || secret.length() < 32) throw new IllegalStateException("JWT_SECRET must contain at least 32 characters.");
+    }
 
     public String generate(String email, String role) {
         Date now = new Date();
