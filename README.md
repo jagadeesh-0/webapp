@@ -87,7 +87,7 @@ All protected endpoints require `Authorization: Bearer <token>`.
 | PATCH | `/api/orders/{orderCode}/location` | Send GPS update (assigned DELIVERY role) |
 | GET | `/api/health` | Health check |
 
-WebSocket STOMP endpoint: `/ws`; subscribe to `/topic/orders/{orderCode}` for status/location events. Order codes are random UUIDs, but secure per-user subscription authorization is still required before public launch.
+WebSocket STOMP endpoint: `/ws`; subscribe to `/topic/orders/{orderCode}` for status/location events. STOMP CONNECT requires the customer's JWT; SUBSCRIBE authorization checks that the user owns the order, is its assigned delivery partner, or has a trusted staff role.
 
 ## 5. Provision staff roles
 Public registration always creates `ROLE_CUSTOMER`. Staff accounts must be created and assigned `ROLE_ADMIN`, `ROLE_RESTAURANT` or `ROLE_DELIVERY` only through a controlled administrator process. Public registration cannot choose a role.
