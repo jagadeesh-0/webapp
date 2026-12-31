@@ -95,7 +95,7 @@
       ]).then(function () {
         return new Promise(function (resolve, reject) {
           var client = window.Stomp.over(new window.SockJS(wsRoot));
-          client.connect({}, function () {
+          client.connect({ Authorization: 'Bearer ' + token() }, function () {
             var subscription = client.subscribe('/topic/orders/' + orderCode, function (message) {
               try { callback(JSON.parse(message.body)); } catch (ignore) {}
             });
