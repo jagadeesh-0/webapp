@@ -25,7 +25,7 @@ FoodieHub is a responsive food ordering project with a Java backend, MySQL persi
 - Frontend API helper at `src/main/webapp/assets/js/foodiehub-api.js` (available as `window.FoodieHubApi`).
 
 ## Important integration status
-The backend APIs and browser API helper are in place. The existing storefront still contains its original local demo account/cart/checkout flow; those screens must be switched to call `FoodieHubApi` before customers use real checkout. Do not treat the current localStorage checkout as a real order or payment.
+The storefront now uses backend registration/login, server-priced order creation, Razorpay Checkout/signature verification, backend order history and WebSocket status/location updates. The cart and wishlist are still browser-local. The delivery-partner GPS sender, restaurant/admin operations UI and per-user WebSocket subscription authorization still need to be completed before public launch. Real payments remain disabled until merchant keys and webhook settings are configured.
 
 This branch is an integration foundation, not a production-certified food delivery platform. Before accepting customers, complete the remaining frontend wiring, restaurant/admin workflows, delivery-partner app, private WebSocket subscription authorization, payment webhook deployment/testing, database migrations/backups, HTTPS, rate limiting, monitoring and security review.
 
@@ -96,7 +96,7 @@ Create a Razorpay account and configure test keys first. Set the webhook URL to:
 
 `https://YOUR_DOMAIN/webapp/api/payments/razorpay/webhook`
 
-Configure the webhook secret and subscribe to `payment.captured`. Test successful, failed, duplicate and mismatched payment scenarios before going live. The browser helper is `FoodieHubApi.pay(orderCode, customer)`; the storefront checkout must be wired to it before real payments are enabled.
+Configure the webhook secret and subscribe to `payment.captured`. Test successful, failed, duplicate and mismatched payment scenarios before going live. The storefront checkout calls `FoodieHubApi.pay(orderCode, customer)`. Use Razorpay test mode first and configure automatic capture; the backend confirms the captured status, order ID and amount before marking an order paid.
 
 ## 7. Live delivery tracking
 The delivery endpoint accepts latitude/longitude from the authenticated delivery account assigned to the order. A delivery-partner mobile app or GPS-enabled driver interface still needs to send these updates periodically. Customers can consume order events over STOMP/WebSocket. No real rider network or map provider is connected yet.
