@@ -25,9 +25,9 @@ FoodieHub is a responsive food ordering project with a Java backend, MySQL persi
 - Frontend API helper at `src/main/webapp/assets/js/foodiehub-api.js` (available as `window.FoodieHubApi`).
 
 ## Important integration status
-The storefront now uses backend registration/login, server-priced order creation, Razorpay Checkout/signature verification, backend order history and WebSocket status/location updates. The cart and wishlist are still browser-local. The delivery-partner GPS sender, restaurant/admin operations UI and per-user WebSocket subscription authorization still need to be completed before public launch. Real payments remain disabled until merchant keys and webhook settings are configured.
+The storefront now uses backend registration/login, server-priced order creation with server-validated coupons, Razorpay Checkout/signature verification, backend order history and authenticated WebSocket status/location updates. The cart and wishlist remain browser-local. A delivery-partner GPS portal is available at `/delivery.html`; restaurant/admin operations UI and production deployment hardening are still outstanding. Real payments remain disabled until merchant keys and webhook settings are configured.
 
-This branch is an integration foundation, not a production-certified food delivery platform. Before accepting customers, complete the remaining frontend wiring, restaurant/admin workflows, delivery-partner app, private WebSocket subscription authorization, payment webhook deployment/testing, database migrations/backups, HTTPS, rate limiting, monitoring and security review.
+This branch is an integration foundation, not a production-certified food delivery platform. Before accepting customers, complete restaurant/admin workflows, payment webhook deployment/testing, database migrations/backups, HTTPS, rate limiting, monitoring and security review. The delivery GPS portal requires HTTPS (or localhost) because browsers restrict geolocation on ordinary HTTP pages.
 
 ## 1. Create the MySQL database
 Run the SQL in `src/main/resources/db/foodiehub-setup.sql` using a MySQL administrator. Change the example database password before running it.
@@ -87,7 +87,9 @@ All protected endpoints require `Authorization: Bearer <token>`.
 | PATCH | `/api/orders/{orderCode}/location` | Send GPS update (assigned DELIVERY role) |
 | GET | `/api/health` | Health check |
 
-WebSocket STOMP endpoint: `/ws`; subscribe to `/topic/orders/{orderCode}` for status/location events. STOMP CONNECT requires the customer's JWT; SUBSCRIBE authorization checks that the user owns the order, is its assigned delivery partner, or has a trusted staff role.
+WebSocket STOMP endpoint: `/ws`; subscribe to `/topic/orders/{orderCode}` for status/location events. STOMP CONNECT requires the customer's JWT; SUBSCRIBE authorization checks that the user owns the order, is its assigned delivery partner, or has a trusted staff role. Client SEND messages are rejected so customers cannot spoof order events.
+
+Delivery partner portal: `/delivery.html`. A provisioned `ROLE_DELIVERY` account signs in, enters the order code assigned by an administrator, grants GPS permission and shares location updates every five seconds while the page remains open. The customer tracking view receives these updates and links to the latest map coordinates.
 
 ## 5. Provision staff roles
 Public registration always creates `ROLE_CUSTOMER`. Staff accounts must be created and assigned `ROLE_ADMIN`, `ROLE_RESTAURANT` or `ROLE_DELIVERY` only through a controlled administrator process. Public registration cannot choose a role.
