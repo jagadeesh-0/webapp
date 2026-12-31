@@ -59,7 +59,7 @@
     },
     verifyRazorpayPayment: function (orderCode, payment) {
       return request('/payments/razorpay/verify', {
-        method: 'POST,
+        method: 'POST',
         body: JSON.stringify({
           orderCode: orderCode,
           razorpayOrderId: payment.razorpay_order_id,
