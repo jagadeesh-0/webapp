@@ -1,65 +1,105 @@
-# FoodieHub v2.0.0
+# FoodieHub v2.1.0 — Java 8 / Tomcat 9 backend
 
-A responsive food discovery and demo-ordering website with 100+ dishes across seven categories.
+FoodieHub is a responsive food ordering project with a Java backend, MySQL persistence, Razorpay payment verification and WebSocket order updates.
 
-## Technology
-- HTML, CSS and vanilla JavaScript
+## Stack
+- Java 8
+- Spring Boot 2.7.18 (last Spring Boot 2.x line; plan ongoing security maintenance)
 - Maven WAR packaging
-- Jenkins for CI/CD (configured separately)
 - Apache Tomcat 9
+- MySQL 8
+- Spring Security + BCrypt + JWT
+- Spring Data JPA
+- WebSocket / STOMP
+- Razorpay Checkout and server-side signature verification
 
-## Features
-- 100+ menu items across South Indian, North Indian, Chinese, Italian, Fast Food, Desserts and Beverages
-- Search, category filters, vegetarian/non-vegetarian filter and sorting
-- Dish photos, descriptions, ratings and prices
-- Cart with quantity controls and order summary
-- Wishlist saved in browser localStorage
-- Coupon codes: SAVE10, FOODIE50 and WELCOME15
-- Demo account registration and sign-in
-- Checkout form and local demo order placement
-- Browser-stored order history and sample order progress
-- Responsive desktop and mobile layout
+## Backend features in this branch
+- Customer registration and login; passwords are stored as BCrypt hashes.
+- JWT bearer-token authentication.
+- Database-backed menu, customer accounts and orders.
+- Server-side item price calculation when an order is created.
+- Razorpay order creation, payment-signature verification and signed webhook handling for captured-payment events.
+- Order status events over WebSocket.
+- Delivery partner assignment and GPS coordinate update endpoint.
+- Seed data for 115 menu dishes on first startup when the menu table is empty.
+- Frontend API helper at `src/main/webapp/assets/js/foodiehub-api.js` (available as `window.FoodieHubApi`).
 
-## Important demo limitations
-This is a front-end-only project. Accounts, cart, wishlist and orders are stored in the current browser using localStorage. Authentication is not secure, orders are not sent to a restaurant, tracking is simulated, and no payments are processed. Do not use real passwords or payment details. A production deployment needs a backend, database, secure authentication, order API and payment-provider integration.
+## Important integration status
+The backend APIs and browser API helper are in place. The existing storefront still contains its original local demo account/cart/checkout flow; those screens must be switched to call `FoodieHubApi` before customers use real checkout. Do not treat the current localStorage checkout as a real order or payment.
 
-## Project structure
-```
-webapp/
-├── pom.xml
-├── README.md
-└── src/
-    └── main/
-        └── webapp/
-            ├── index.html
-            └── WEB-INF/
-                └── web.xml
-```
+This branch is an integration foundation, not a production-certified food delivery platform. Before accepting customers, complete the remaining frontend wiring, restaurant/admin workflows, delivery-partner app, private WebSocket subscription authorization, payment webhook deployment/testing, database migrations/backups, HTTPS, rate limiting, monitoring and security review.
 
-## Build
-Run from the repository root:
+## 1. Create the MySQL database
+Run the SQL in `src/main/resources/db/foodiehub-setup.sql` using a MySQL administrator. Change the example database password before running it.
+
+Set these environment variables on the Tomcat/Jenkins runtime. Never commit actual values:
+- `DB_URL` — for example `jdbc:mysql://127.0.0.1:3306/foodiehub?useSSL=true&serverTimezone=UTC`
+- `DB_USERNAME`
+- `DB_PASSWORD`
+- `DB_DDL_AUTO` — use `update` for initial development; after reviewed schema migrations, use `validate`
+- `JWT_SECRET` — a cryptographically random secret of at least 32 characters
+- `JWT_EXPIRATION_MS` — optional, defaults to 86400000
+- `RAZORPAY_KEY_ID`
+- `RAZORPAY_KEY_SECRET`
+- `RAZORPAY_WEBHOOK_SECRET` — optional until Razorpay webhook is configured
+
+The application intentionally fails to start if `JWT_SECRET` is missing or shorter than 32 characters.
+
+## 2. Build
+Use Java 8 and Maven:
 
 ```bash
 mvn clean package
 ```
 
-WAR output: `target/webapp.war`
+Output: `target/webapp.war`
 
-## Tomcat 9 deployment
-Deploy `target/webapp.war` with context path `/webapp`:
+Deploy the WAR to Tomcat 9 with context path `/webapp`. The frontend is served at `/webapp/`; APIs are served under `/webapp/api`.
 
-```
-http://YOUR_TOMCAT_HOST:8080/webapp/
-```
-
-Jenkins post-build deployment settings:
-- WAR/EAR files: `target/*.war`
+## 3. Jenkins
+- Build command: `mvn clean package`
+- WAR/EAR pattern: `target/*.war`
 - Context path: `/webapp`
 - Container: Tomcat 9.x Remote
-- Tomcat URL: `http://YOUR_TOMCAT_HOST:8080`
-- Credentials: Tomcat user with the `manager-script` role
+- Set database, JWT and payment environment variables securely on the Tomcat host.
+- Do not store passwords, JWT secrets or Razorpay secrets in Jenkinsfiles or Git.
 
-Never commit Tomcat credentials to this repository.
+A GitHub Actions Maven build is included in `.github/workflows/maven.yml`.
+
+## 4. API reference
+All protected endpoints require `Authorization: Bearer <token>`.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/auth/register` | Create customer account |
+| POST | `/api/auth/login` | Login and receive JWT |
+| GET | `/api/auth/me` | Current account |
+| GET | `/api/menu` | Active menu |
+| POST | `/api/orders` | Place an order |
+| GET | `/api/orders/my` | Customer order history |
+| GET | `/api/orders/{orderCode}` | Order details |
+| POST | `/api/payments/razorpay/order` | Create Razorpay payment order |
+| POST | `/api/payments/razorpay/verify` | Verify payment signature |
+| POST | `/api/payments/razorpay/webhook` | Verify Razorpay webhook signature |
+| PATCH | `/api/orders/{orderCode}/status` | Update status (ADMIN/RESTAURANT role) |
+| PATCH | `/api/orders/{orderCode}/assign` | Assign delivery partner (ADMIN role) |
+| PATCH | `/api/orders/{orderCode}/location` | Send GPS update (assigned DELIVERY role) |
+| GET | `/api/health` | Health check |
+
+WebSocket STOMP endpoint: `/ws`; subscribe to `/topic/orders/{orderCode}` for status/location events. Order codes are random UUIDs, but secure per-user subscription authorization is still required before public launch.
+
+## 5. Provision staff roles
+Public registration always creates `ROLE_CUSTOMER`. Staff accounts must be created and assigned `ROLE_ADMIN`, `ROLE_RESTAURANT` or `ROLE_DELIVERY` only through a controlled administrator process. Public registration cannot choose a role.
+
+## 6. Razorpay setup
+Create a Razorpay account and configure test keys first. Set the webhook URL to:
+
+`https://YOUR_DOMAIN/webapp/api/payments/razorpay/webhook`
+
+Configure the webhook secret and subscribe to `payment.captured`. Test successful, failed, duplicate and mismatched payment scenarios before going live. The browser helper is `FoodieHubApi.pay(orderCode, customer)`; the storefront checkout must be wired to it before real payments are enabled.
+
+## 7. Live delivery tracking
+The delivery endpoint accepts latitude/longitude from the authenticated delivery account assigned to the order. A delivery-partner mobile app or GPS-enabled driver interface still needs to send these updates periodically. Customers can consume order events over STOMP/WebSocket. No real rider network or map provider is connected yet.
 
 ## Version
-2.0.0
+2.1.0
