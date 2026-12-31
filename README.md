@@ -44,7 +44,7 @@ Set these environment variables on the Tomcat/Jenkins runtime. Never commit actu
 - `RAZORPAY_KEY_SECRET`
 - `RAZORPAY_WEBHOOK_SECRET` — optional until Razorpay webhook is configured
 
-The application intentionally fails to start if `JWT_SECRET` is missing or shorter than 32 characters.
+The application intentionally fails to start if `JWT_SECRET` is missing or shorter than 32 characters. Use `.env.example` as a checklist only; Tomcat does not automatically load it. Set the values in the Tomcat service environment (for example, `CATALINA_BASE/bin/setenv.sh` on Linux or the Windows service environment), then restart Tomcat. Keep the real `.env` file out of Git.
 
 ## 2. Build
 Use Java 8 and Maven:
