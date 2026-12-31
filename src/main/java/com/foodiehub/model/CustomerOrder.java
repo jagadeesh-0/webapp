@@ -18,6 +18,7 @@ public class CustomerOrder {
     @Column(nullable = false, precision = 10, scale = 2) private BigDecimal totalAmount;
     @Column(length = 100) private String gatewayOrderId;
     @Column(length = 100) private String gatewayPaymentId;
+    @Column(length = 160) private String assignedDeliveryEmail;
     private Double deliveryLatitude;
     private Double deliveryLongitude;
     @Column(nullable = false) private LocalDateTime createdAt = LocalDateTime.now();
@@ -40,6 +41,8 @@ public class CustomerOrder {
     public void setTotalAmount(BigDecimal totalAmount) { this.totalAmount = totalAmount; }
     public String getGatewayOrderId() { return gatewayOrderId; }
     public void setGatewayOrderId(String gatewayOrderId) { this.gatewayOrderId = gatewayOrderId; }
+    public String getAssignedDeliveryEmail() { return assignedDeliveryEmail; }
+    public void setAssignedDeliveryEmail(String assignedDeliveryEmail) { this.assignedDeliveryEmail = assignedDeliveryEmail; }
     public String getGatewayPaymentId() { return gatewayPaymentId; }
     public void setGatewayPaymentId(String gatewayPaymentId) { this.gatewayPaymentId = gatewayPaymentId; }
     public Double getDeliveryLatitude() { return deliveryLatitude; }
