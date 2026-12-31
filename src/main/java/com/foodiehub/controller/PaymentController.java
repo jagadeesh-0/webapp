@@ -14,6 +14,8 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.*;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 @RestController
 @RequestMapping("/api/payments/razorpay")
@@ -82,8 +84,25 @@ public class PaymentController {
         if (!MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8), signature.getBytes(StandardCharsets.UTF_8))) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error("Invalid webhook signature"));
         }
-        // Verified webhook payloads can be mapped to payment/order records after merchant webhook setup.
-        return ResponseEntity.ok(ok("Webhook signature verified"));
+        try {
+            JsonNode root = new ObjectMapper().readTree(body);
+            String event = root.path("event").asText();
+            if ("payment.captured".equals(event)) {
+                JsonNode payment = root.path("payload").path("payment").path("entity");
+                String gatewayOrderId = payment.path("order_id").asText();
+                String paymentId = payment.path("id").asText();
+                if (!gatewayOrderId.isEmpty()) {
+                    orders.findAll().stream().filter(o -> gatewayOrderId.equals(o.getGatewayOrderId())).findFirst().ifPresent(order -> {
+                        order.setPaymentStatus("PAID");
+                        order.setGatewayPaymentId(paymentId);
+                        orders.save(order);
+                    });
+                }
+            }
+            return ResponseEntity.ok(ok("Webhook processed"));
+        } catch (Exception ex) {
+            return ResponseEntity.badRequest().body(error("Invalid webhook payload"));
+        }
     }
 
     private void requireCredentials() {
