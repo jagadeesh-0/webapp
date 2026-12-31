@@ -96,7 +96,7 @@ Create a Razorpay account and configure test keys first. Set the webhook URL to:
 
 `https://YOUR_DOMAIN/webapp/api/payments/razorpay/webhook`
 
-Configure the webhook secret and subscribe to `payment.captured`. Test successful, failed, duplicate and mismatched payment scenarios before going live. The storefront checkout calls `FoodieHubApi.pay(orderCode, customer)`. Use Razorpay test mode first and configure automatic capture; the backend confirms the captured status, order ID and amount before marking an order paid.
+Configure the webhook secret and subscribe to `payment.captured`. Enable automatic capture in Razorpay, then test successful, failed, duplicate and mismatched payment scenarios before going live. The storefront checkout calls `FoodieHubApi.pay(orderCode, customer)`. Use Razorpay test mode first and configure automatic capture; the backend confirms the captured status, order ID and amount before marking an order paid.
 
 ## 7. Live delivery tracking
 The delivery endpoint accepts latitude/longitude from the authenticated delivery account assigned to the order. A delivery-partner mobile app or GPS-enabled driver interface still needs to send these updates periodically. Customers can consume order events over STOMP/WebSocket. No real rider network or map provider is connected yet.
