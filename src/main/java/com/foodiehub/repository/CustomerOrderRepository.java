@@ -7,4 +7,5 @@ public interface CustomerOrderRepository extends JpaRepository<CustomerOrder, Lo
     List<CustomerOrder> findByCustomerEmailOrderByCreatedAtDesc(String email);
     Optional<CustomerOrder> findByOrderCodeAndCustomerEmail(String orderCode, String email);
     Optional<CustomerOrder> findByOrderCode(String orderCode);
+    Optional<CustomerOrder> findByGatewayOrderId(String gatewayOrderId);
 }
