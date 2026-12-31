@@ -16,6 +16,9 @@ public class CustomerOrder {
     @Column(nullable = false, length = 30) private String status = "PLACED";
     @Column(nullable = false, length = 30) private String paymentStatus = "PENDING";
     @Column(nullable = false, precision = 10, scale = 2) private BigDecimal totalAmount;
+    @Column(nullable = false, precision = 10, scale = 2) private BigDecimal subtotalAmount = BigDecimal.ZERO;
+    @Column(nullable = false, precision = 10, scale = 2) private BigDecimal discountAmount = BigDecimal.ZERO;
+    @Column(length = 30) private String couponCode;
     @Column(length = 100) private String gatewayOrderId;
     @Column(length = 100) private String gatewayPaymentId;
     @Column(length = 160) private String assignedDeliveryEmail;
@@ -37,6 +40,12 @@ public class CustomerOrder {
     public void setStatus(String status) { this.status = status; }
     public String getPaymentStatus() { return paymentStatus; }
     public void setPaymentStatus(String paymentStatus) { this.paymentStatus = paymentStatus; }
+    public BigDecimal getSubtotalAmount() { return subtotalAmount; }
+    public void setSubtotalAmount(BigDecimal subtotalAmount) { this.subtotalAmount = subtotalAmount; }
+    public BigDecimal getDiscountAmount() { return discountAmount; }
+    public void setDiscountAmount(BigDecimal discountAmount) { this.discountAmount = discountAmount; }
+    public String getCouponCode() { return couponCode; }
+    public void setCouponCode(String couponCode) { this.couponCode = couponCode; }
     public BigDecimal getTotalAmount() { return totalAmount; }
     public void setTotalAmount(BigDecimal totalAmount) { this.totalAmount = totalAmount; }
     public String getGatewayOrderId() { return gatewayOrderId; }
