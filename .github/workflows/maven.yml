@@ -17,6 +17,18 @@ jobs:
           cache: maven
       - name: Check browser API JavaScript
         run: node --check src/main/webapp/assets/js/foodiehub-api.js
+      - name: Check inline browser scripts
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+          for html_name in ["src/main/webapp/index.html", "src/main/webapp/delivery.html"]:
+              source = pathlib.Path(html_name).read_text(encoding="utf-8")
+              for index, script in enumerate(re.findall(r"<script>(.*?)</script>", source, re.S)):
+                  pathlib.Path("/tmp/" + pathlib.Path(html_name).stem + "-" + str(index) + ".js").write_text(script, encoding="utf-8")
+          PY
+          for script in /tmp/index-*.js /tmp/delivery-*.js; do
+            [ -f "$script" ] && node --check "$script"
+          done
       - name: Build WAR
         run: mvn -B clean package
       - name: Upload WAR
