@@ -46,7 +46,24 @@ public class OrderController {
             order.addItem(line);
             total = total.add(item.getPrice().multiply(BigDecimal.valueOf(row.quantity)));
         }
-        order.setTotalAmount(total);
+        BigDecimal discount = BigDecimal.ZERO;
+        String coupon = request.couponCode == null ? "" : request.couponCode.trim().toUpperCase(Locale.ROOT);
+        if ("SAVE10".equals(coupon)) {
+            if (total.compareTo(new BigDecimal("299")) < 0) throw new IllegalArgumentException("SAVE10 requires a subtotal of at least ₹299");
+            discount = total.multiply(new BigDecimal("0.10")).min(new BigDecimal("100")).setScale(2, java.math.RoundingMode.HALF_UP);
+        } else if ("FOODIE50".equals(coupon)) {
+            if (total.compareTo(new BigDecimal("499")) < 0) throw new IllegalArgumentException("FOODIE50 requires a subtotal of at least ₹499");
+            discount = new BigDecimal("50");
+        } else if ("WELCOME15".equals(coupon)) {
+            if (total.compareTo(new BigDecimal("399")) < 0) throw new IllegalArgumentException("WELCOME15 requires a subtotal of at least ₹399");
+            discount = total.multiply(new BigDecimal("0.15")).min(new BigDecimal("150")).setScale(2, java.math.RoundingMode.HALF_UP);
+        } else if (!coupon.isEmpty()) {
+            throw new IllegalArgumentException("Invalid coupon code");
+        }
+        order.setSubtotalAmount(total);
+        order.setDiscountAmount(discount);
+        order.setCouponCode(coupon.isEmpty() ? null : coupon);
+        order.setTotalAmount(total.subtract(discount));
         CustomerOrder saved = orders.save(order);
         Map<String, Object> result = orderMap(saved);
         messaging.convertAndSend("/topic/orders/" + saved.getOrderCode(), event(saved));
@@ -119,7 +136,8 @@ public class OrderController {
     }
     private Map<String, Object> orderMap(CustomerOrder order) {
         Map<String, Object> result = event(order);
-        result.put("totalAmount", order.getTotalAmount()); result.put("deliveryAddress", order.getDeliveryAddress());
+        result.put("subtotalAmount", order.getSubtotalAmount()); result.put("discountAmount", order.getDiscountAmount());
+        result.put("couponCode", order.getCouponCode()); result.put("totalAmount", order.getTotalAmount()); result.put("deliveryAddress", order.getDeliveryAddress());
         result.put("latitude", order.getDeliveryLatitude()); result.put("longitude", order.getDeliveryLongitude());
         List<Map<String, Object>> rows = new ArrayList<Map<String, Object>>();
         for (OrderLine line : order.getItems()) {
@@ -132,6 +150,7 @@ public class OrderController {
     }
     public static class CreateOrderRequest {
         @NotBlank public String deliveryAddress;
+        public String couponCode;
         @NotNull @javax.validation.constraints.NotEmpty @javax.validation.Valid public List<OrderItemRequest> items;
     }
     public static class OrderItemRequest {
