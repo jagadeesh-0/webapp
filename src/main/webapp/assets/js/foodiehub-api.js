@@ -88,7 +88,7 @@
       });
     },
     subscribeOrder: function (orderCode, callback) {
-      var wsRoot = API_BASE.replace(/\\/api$/, '') + '/ws';
+      var wsRoot = API_BASE.substring(0, API_BASE.lastIndexOf('/api')) + '/ws';
       return Promise.all([
         loadScript('https://cdn.jsdelivr.net/npm/sockjs-client@1.6.1/dist/sockjs.min.js', 'SockJS'),
         loadScript('https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js', 'Stomp')
