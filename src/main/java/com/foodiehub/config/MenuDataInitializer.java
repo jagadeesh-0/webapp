@@ -35,9 +35,9 @@ public class MenuDataInitializer implements CommandLineRunner {
                 String name = categories[categoryIndex][i];
                 boolean nonVeg = name.matches("(?i).*\\b(chicken|fish|mutton|bolognese)\\b.*");
                 int price;
-                if (categoryIndex == 5) price = i % 3 == 0 ? 149 : 119;
+                if (categoryIndex == 5) price = (i - 1) % 3 == 0 ? 149 : 119;
                 else if (categoryIndex == 6) price = i % 3 == 0 ? 99 : 79;
-                else price = i % 4 == 0 ? 249 : (i % 4 == 1 ? 199 : 169);
+                else price = (i - 1) % 4 == 0 ? 249 : ((i - 1) % 4 == 1 ? 199 : 169);
                 MenuItem item = new MenuItem();
                 item.setName(name);
                 item.setCategory(categories[categoryIndex][0]);
