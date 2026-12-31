@@ -23,6 +23,15 @@
       });
     });
   }
+  function loadScript(src, globalName) {
+    return new Promise(function (resolve, reject) {
+      if (window[globalName]) return resolve();
+      var script = document.createElement('script');
+      script.src = src; script.onload = resolve;
+      script.onerror = function () { reject(new Error('Unable to load tracking library')); };
+      document.head.appendChild(script);
+    });
+  }
   function loadRazorpay() {
     return new Promise(function (resolve, reject) {
       if (window.Razorpay) return resolve();
@@ -36,6 +45,7 @@
 
   var api = {
     setToken: setToken,
+    hasToken: function () { return !!token(); },
     logout: function () { setToken(null); },
     register: function (details) {
       return request('/auth/register', { method: 'POST', body: JSON.stringify(details) })
@@ -47,11 +57,53 @@
     },
     me: function () { return request('/auth/me'); },
     menu: function () { return request('/menu'); },
+    createOrderFromCart: function (cart, deliveryAddress, couponCode) {
+      return api.menu().then(function (menuItems) {
+        var rows = Object.keys(cart).map(function (name) {
+          var item = menuItems.find(function (entry) { return entry.name === name; });
+          if (!item) throw new Error('Menu item is missing from the database: ' + name);
+          return { menuItemId: item.id, quantity: Number(cart[name]) };
+        });
+        return api.createOrder({ deliveryAddress: deliveryAddress, couponCode: couponCode || null, items: rows });
+      });
+    },
     createOrder: function (order) {
       return request('/orders', { method: 'POST', body: JSON.stringify(order) });
     },
     myOrders: function () { return request('/orders/my'); },
     getOrder: function (orderCode) { return request('/orders/' + encodeURIComponent(orderCode)); },
+    updateOrderStatus: function (orderCode, status) {
+      return request('/orders/' + encodeURIComponent(orderCode) + '/status', {
+        method: 'PATCH', body: JSON.stringify({ status: status })
+      });
+    },
+    assignDeliveryPartner: function (orderCode, deliveryEmail) {
+      return request('/orders/' + encodeURIComponent(orderCode) + '/assign', {
+        method: 'PATCH', body: JSON.stringify({ deliveryEmail: deliveryEmail })
+      });
+    },
+    updateDeliveryLocation: function (orderCode, latitude, longitude) {
+      return request('/orders/' + encodeURIComponent(orderCode) + '/location', {
+        method: 'PATCH', body: JSON.stringify({ latitude: latitude, longitude: longitude })
+      });
+    },
+    subscribeOrder: function (orderCode, callback) {
+      var wsRoot = API_BASE.replace(/\\/api$/, '') + '/ws';
+      return Promise.all([
+        loadScript('https://cdn.jsdelivr.net/npm/sockjs-client@1.6.1/dist/sockjs.min.js', 'SockJS'),
+        loadScript('https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js', 'Stomp')
+      ]).then(function () {
+        return new Promise(function (resolve, reject) {
+          var client = window.Stomp.over(new window.SockJS(wsRoot));
+          client.connect({}, function () {
+            var subscription = client.subscribe('/topic/orders/' + orderCode, function (message) {
+              try { callback(JSON.parse(message.body)); } catch (ignore) {}
+            });
+            resolve({ disconnect: function () { try { subscription.unsubscribe(); client.disconnect(); } catch (ignore) {} } });
+          }, reject);
+        });
+      });
+    },
     createRazorpayOrder: function (orderCode) {
       return request('/payments/razorpay/order', {
         method: 'POST', body: JSON.stringify({ orderCode: orderCode })
