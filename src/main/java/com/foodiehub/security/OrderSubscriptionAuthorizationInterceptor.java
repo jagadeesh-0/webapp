@@ -38,6 +38,9 @@ public class OrderSubscriptionAuthorizationInterceptor implements ChannelInterce
             Authentication authentication = new UsernamePasswordAuthenticationToken(details, null, details.getAuthorities());
             accessor.setUser(authentication);
         }
+        if (StompCommand.SEND.equals(accessor.getCommand())) {
+            throw new AccessDeniedException("Clients cannot publish server-owned order events.");
+        }
         if (StompCommand.SUBSCRIBE.equals(accessor.getCommand())) {
             Principal principal = accessor.getUser();
             String destination = accessor.getDestination();
